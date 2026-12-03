@@ -1,7 +1,7 @@
 
 // Offline-first service worker
-// Увеличиваем версию при каждом обновлении приложения.
-const CACHE_VERSION = 'grafik-smen-pwa-v4';
+// Версия обновлена для удаления старой версии приложения с Firebase.
+const CACHE_VERSION = 'grafik-smen-pwa-v5';
 
 const APP_SHELL = [
   './',
@@ -23,7 +23,7 @@ self.addEventListener('install', event => {
   );
 });
 
-// Удаление старого кэша
+// Удаление старого кэша приложения
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
@@ -36,7 +36,7 @@ self.addEventListener('activate', event => {
   );
 });
 
-// Сначала проверяем кэш новой версии
+// Сначала проверяем кэш, затем загружаем из сети
 self.addEventListener('fetch', event => {
   const request = event.request;
 
@@ -44,6 +44,7 @@ self.addEventListener('fetch', event => {
 
   const requestUrl = new URL(request.url);
 
+  // Не перехватываем запросы к сторонним сайтам
   if (requestUrl.origin !== self.location.origin) return;
 
   event.respondWith((async () => {
@@ -60,7 +61,6 @@ self.addEventListener('fetch', event => {
       }
 
       return response;
-
     } catch (error) {
       if (request.mode === 'navigate') {
         const appPage = await cache.match('./index.html');
