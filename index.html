@@ -59,6 +59,26 @@
   </div>
   <dialog id="editDialog" class="dialog"><form method="dialog" id="editForm"><div class="dialog-head"><div><div class="eyebrow" id="dialogEyebrow">РЕДАКТИРОВАНИЕ</div><h2 id="dialogTitle">Изменить</h2></div><button class="close-btn" value="cancel" aria-label="Закрыть">×</button></div><div id="dialogBody" class="dialog-body"></div><div class="dialog-actions"><button class="btn ghost" value="cancel">Отмена</button><button id="dialogSave" class="btn primary" value="default">Сохранить</button></div></form></dialog>
   <div id="toast" class="toast" role="status"></div>
-  <script src="app.js"></script>
+  <!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth-compat.js"></script>
+
+<!-- Инициализация Firebase -->
+<script>
+  const firebaseConfig = {
+    apiKey: "AIzaSyDKQKOyX1mq_KZnDR-yGq6tqOKi638iDmE",
+    authDomain: "grafikkladovshikov.firebaseapp.com",
+    projectId: "grafikkladovshikov",
+    storageBucket: "grafikkladovshikov.firebasestorage.app",
+    messagingSenderId: "438976810765",
+    appId: "1:438976810765:web:a2e2fba3da42859129ea44"
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  window.firebaseAuth = firebase.auth();
+</script>
+
+<!-- Основной код приложения -->
+<script src="app.js"></script>
 </body>
 </html>
