@@ -256,7 +256,8 @@
   <!-- Firebase SDK -->
   <script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-auth-compat.js"></script>
-
+  <script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore-compat.js"></script>
+  
   <!-- Инициализация Firebase -->
   <script>
     const firebaseConfig = {
@@ -275,9 +276,9 @@
 
       const auth = firebase.auth();
 
-      await auth.setPersistence(firebase.auth.Auth.Persistence.NONE);
+      await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
 
-      window.firebaseAuth = auth;
+      window.firebaseDb = firebase.firestore();
 
       window.firebaseLogin = (email, password) => {
         return auth.signInWithEmailAndPassword(email, password);
