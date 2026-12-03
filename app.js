@@ -71,501 +71,7 @@ let yearMode = false;
 let dialogAction = null;
 
 // =====================================================
-// FIREBASE AUTHENTICATION
-// =====================================================
-
-let settingsUnlocked = false;
-let settingsLockResolver = null;
-
-// =====================================================
-// FIRESTORE СИНХРОНИЗАЦИЯ
-// =====================================================
-
-const CLOUD_COLLECTION = 'shared';
-const CLOUD_DOCUMENT = 'main';
-
-let cloudUnsubscribe = null;
-let cloudReady = false;
-let cloudApplying = false;
-let cloudPending = false;
-let cloudWriteTimer = null;
-let lastCloudJson = '';
-let cloudStartedForUid = null;
-
-function cloudStatus(message) {
-  const el = $('saveStatus');
-  if (el) el.textContent = message;
-}
-
-function getCloudDocument() {
-  if (!window.firebaseDb) {
-    throw new Error('Firestore не подключён. Проверьте index.html');
-  }
-
-  return window.firebaseDb
-    .collection(CLOUD_COLLECTION)
-    .doc(CLOUD_DOCUMENT);
-}
-
-function normalizeState(data) {
-  const base = blankState();
-
-  if (!data || typeof data !== 'object') {
-    return base;
-  }
-
-  const result = {
-    ...base,
-    ...data
-  };
-
-  result.profiles = {
-    ...DEFAULTS,
-    ...(data.profiles || {})
-  };
-
-  result.overrides =
-    data.overrides && typeof data.overrides === 'object'
-      ? data.overrides
-      : {};
-
-  result.loaderOverrides =
-    data.loaderOverrides && typeof data.loaderOverrides === 'object'
-      ? data.loaderOverrides
-      : {};
-
-  result.absences =
-    data.absences && typeof data.absences === 'object'
-      ? data.absences
-      : {};
-
-  return result;
-}
-
-function saveLocalState() {
-  localStorage.setItem(
-    'grafikSmenPwaData',
-    JSON.stringify(state)
-  );
-}
-
-function renderAfterCloudLoad() {
-  applyTheme();
-  renderCalendar();
-  renderSelectedDay();
-
-  if (currentPage === 'employees') {
-    renderEmployees();
-  }
-
-  if (currentPage === 'stats') {
-    renderStats();
-  }
-}
-
-function stopCloudSync() {
-  if (cloudUnsubscribe) {
-    cloudUnsubscribe();
-    cloudUnsubscribe = null;
-  }
-
-  cloudReady = false;
-  cloudPending = false;
-  lastCloudJson = '';
-  cloudStartedForUid = null;
-
-  if (cloudWriteTimer) {
-    clearTimeout(cloudWriteTimer);
-    cloudWriteTimer = null;
-  }
-}
-
-async function writeCloudState() {
-  if (!cloudReady || cloudApplying) return;
-
-  const user = window.firebaseAuth?.currentUser;
-
-  if (!user) return;
-
-  if (!navigator.onLine) {
-    cloudPending = true;
-    cloudStatus('Сохранено локально • ожидание сети');
-    return;
-  }
-
-  const currentJson = JSON.stringify(state);
-
-  if (currentJson === lastCloudJson) {
-    cloudPending = false;
-    return;
-  }
-
-  try {
-    const doc = getCloudDocument();
-
-    await doc.set({
-      state: JSON.parse(currentJson),
-      updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
-      updatedBy: user.uid
-    });
-
-    lastCloudJson = currentJson;
-    cloudPending = false;
-
-    cloudStatus(
-      'Синхронизировано ' +
-      new Date().toLocaleTimeString('ru-RU',{
-        hour:'2-digit',
-        minute:'2-digit'
-      })
-    );
-
-  } catch (error) {
-    console.error('Firestore save error:', error);
-
-    cloudPending = true;
-
-    cloudStatus('Локально сохранено • ошибка синхронизации');
-  }
-}
-
-function scheduleCloudSave() {
-  if (!cloudReady || cloudApplying) return;
-
-  cloudPending = true;
-
-  if (cloudWriteTimer) {
-    clearTimeout(cloudWriteTimer);
-  }
-
-  cloudWriteTimer = setTimeout(() => {
-    cloudWriteTimer = null;
-    writeCloudState();
-  }, 700);
-}
-
-function startCloudSync(user) {
-  if (!user) return;
-
-  if (cloudStartedForUid === user.uid && cloudUnsubscribe) {
-    return;
-  }
-
-  stopCloudSync();
-
-  cloudStartedForUid = user.uid;
-
-  cloudStatus('Подключение к облаку...');
-
-  let firstSnapshot = true;
-
-  try {
-    const doc = getCloudDocument();
-
-    cloudUnsubscribe = doc.onSnapshot(async snapshot => {
-      try {
-        if (firstSnapshot) {
-          firstSnapshot = false;
-
-          if (snapshot.exists) {
-            const remoteData = snapshot.data();
-            const remoteState = normalizeState(remoteData.state);
-            const remoteJson = JSON.stringify(remoteState);
-
-            cloudApplying = true;
-
-            state = remoteState;
-            saveLocalState();
-
-            lastCloudJson = remoteJson;
-            cloudPending = false;
-
-            cloudApplying = false;
-
-            renderAfterCloudLoad();
-
-            cloudReady = true;
-
-            cloudStatus('Загружено из облака');
-
-            showToast('График загружен из облака');
-
-          } else {
-            // Документ ещё не существует.
-            // Первое устройство загружает в облако свои локальные данные.
-            cloudReady = true;
-            cloudPending = true;
-
-            await writeCloudState();
-
-            showToast('График сохранён в облаке');
-          }
-
-          return;
-        }
-
-        if (!snapshot.exists) {
-          if (cloudPending) {
-            await writeCloudState();
-          }
-
-          return;
-        }
-
-        const remoteData = snapshot.data();
-        const remoteState = normalizeState(remoteData.state);
-        const remoteJson = JSON.stringify(remoteState);
-
-        // Если пришла наша собственная запись, ничего не перерисовываем.
-        if (remoteJson === JSON.stringify(state)) {
-          lastCloudJson = remoteJson;
-          cloudPending = false;
-          cloudReady = true;
-          cloudStatus('Синхронизировано');
-          return;
-        }
-
-        // Если на этом устройстве есть ещё не отправленные изменения,
-        // отправляем их, а не заменяем локальную версию.
-        if (cloudPending) {
-          await writeCloudState();
-          return;
-        }
-
-        cloudApplying = true;
-
-        state = remoteState;
-        saveLocalState();
-
-        lastCloudJson = remoteJson;
-
-        cloudApplying = false;
-        cloudReady = true;
-
-        renderAfterCloudLoad();
-
-        cloudStatus(
-          'Обновлено из облака ' +
-          new Date().toLocaleTimeString('ru-RU',{
-            hour:'2-digit',
-            minute:'2-digit'
-          })
-        );
-
-        showToast('Получены изменения с другого устройства');
-
-      } catch (error) {
-        cloudApplying = false;
-        console.error('Firestore snapshot error:', error);
-        cloudStatus('Ошибка получения данных');
-      }
-
-    }, error => {
-      console.error('Firestore listener error:', error);
-
-      cloudStatus('Нет связи с облаком');
-    });
-
-  } catch (error) {
-    console.error('Firestore initialization error:', error);
-    cloudStatus('Ошибка подключения к облаку');
-  }
-}
-
-function setupCloudAuthentication() {
-  if (!window.firebaseAuth) {
-    console.error('Firebase Auth не подключён');
-    return;
-  }
-
-  window.firebaseAuth.onAuthStateChanged(user => {
-    if (user) {
-      startCloudSync(user);
-    } else {
-      stopCloudSync();
-      cloudStatus('Локальное сохранение');
-    }
-  });
-}
-
-window.addEventListener('online', () => {
-  if (cloudPending && cloudReady) {
-    writeCloudState();
-  }
-});
-
-// =====================================================
-// ВХОД В НАСТРОЙКИ
-// =====================================================
-
-function requestSettingsAccess() {
-  return new Promise(resolve => {
-    settingsLockResolver = resolve;
-
-    let dialog = $('settingsPasswordDialog');
-
-    if (!dialog) {
-      dialog = document.createElement('dialog');
-      dialog.id = 'settingsPasswordDialog';
-
-      dialog.style.cssText = `
-        width:min(90%,360px);
-        border:0;
-        border-radius:18px;
-        padding:24px;
-        color:var(--text,#222);
-        background:var(--card,#fff);
-        box-shadow:0 15px 50px #0005;
-      `;
-
-      dialog.innerHTML = `
-        <form id="settingsPasswordForm">
-          <h2 style="margin:0 0 12px">
-            Вход в настройки
-          </h2>
-
-          <p>
-            Введите данные пользователя Firebase.
-          </p>
-
-          <input
-            id="settingsEmailInput"
-            type="email"
-            autocomplete="username"
-            placeholder="Электронная почта"
-            required
-            style="
-              box-sizing:border-box;
-              width:100%;
-              padding:13px;
-              border-radius:10px;
-              margin-bottom:10px;
-            "
-          >
-
-          <input
-            id="settingsPasswordInput"
-            type="password"
-            autocomplete="current-password"
-            placeholder="Пароль"
-            required
-            style="
-              box-sizing:border-box;
-              width:100%;
-              padding:13px;
-              border-radius:10px;
-              margin-bottom:10px;
-            "
-          >
-
-          <p
-            id="settingsPasswordError"
-            style="
-              color:#e05252;
-              min-height:20px;
-              font-size:13px;
-            "
-          ></p>
-
-          <div style="display:flex;gap:10px">
-            <button
-              type="button"
-              id="settingsPasswordCancel"
-              style="flex:1;padding:12px"
-            >
-              Отмена
-            </button>
-
-            <button
-              type="submit"
-              id="settingsPasswordSubmit"
-              style="flex:1;padding:12px"
-            >
-              Войти
-            </button>
-          </div>
-        </form>
-      `;
-
-      document.body.append(dialog);
-
-      dialog.addEventListener('close', () => {
-        if (settingsLockResolver) {
-          const resolver = settingsLockResolver;
-          settingsLockResolver = null;
-          resolver(false);
-        }
-      });
-
-      $('settingsPasswordCancel').addEventListener('click', () => {
-        dialog.close();
-      });
-
-      $('settingsPasswordForm').addEventListener('submit', async e => {
-        e.preventDefault();
-
-        const email = $('settingsEmailInput').value.trim();
-        const password = $('settingsPasswordInput').value;
-        const error = $('settingsPasswordError');
-        const submit = $('settingsPasswordSubmit');
-
-        error.textContent = '';
-        submit.disabled = true;
-        submit.textContent = 'Проверка...';
-
-        try {
-          if (!window.firebaseReady || !window.firebaseLogin) {
-            throw new Error('Firebase не подключён');
-          }
-
-          await window.firebaseReady;
-          await window.firebaseLogin(email, password);
-
-          const resolver = settingsLockResolver;
-          settingsLockResolver = null;
-
-          if (resolver) resolver(true);
-
-          $('settingsPasswordInput').value = '';
-          dialog.close();
-
-        } catch (err) {
-          console.error('Firebase login error:', err);
-
-          const code = err.code || '';
-
-          if (
-            code === 'auth/invalid-credential' ||
-            code === 'auth/wrong-password' ||
-            code === 'auth/user-not-found'
-          ) {
-            error.textContent = 'Неверная почта или пароль';
-          } else if (code === 'auth/too-many-requests') {
-            error.textContent = 'Слишком много попыток. Попробуйте позже';
-          } else if (code === 'auth/network-request-failed') {
-            error.textContent = 'Нет подключения к интернету';
-          } else {
-            error.textContent = 'Ошибка входа. Проверьте Firebase';
-          }
-
-        } finally {
-          submit.disabled = false;
-          submit.textContent = 'Войти';
-        }
-      });
-    }
-
-    $('settingsEmailInput').value = '';
-    $('settingsPasswordInput').value = '';
-    $('settingsPasswordError').textContent = '';
-
-    dialog.showModal();
-    $('settingsEmailInput').focus();
-  });
-}
-
-// =====================================================
-// ОСНОВНЫЕ ДАННЫЕ
+// ЛОКАЛЬНЫЕ ДАННЫЕ
 // =====================================================
 
 function blankState() {
@@ -581,6 +87,35 @@ function blankState() {
   };
 }
 
+function normalizeState(data) {
+  const base = blankState();
+
+  if (!data || typeof data !== 'object') {
+    return base;
+  }
+
+  return {
+    ...base,
+    ...data,
+    profiles:{
+      ...DEFAULTS,
+      ...(data.profiles || {})
+    },
+    overrides:
+      data.overrides && typeof data.overrides === 'object'
+        ? data.overrides
+        : {},
+    loaderOverrides:
+      data.loaderOverrides && typeof data.loaderOverrides === 'object'
+        ? data.loaderOverrides
+        : {},
+    absences:
+      data.absences && typeof data.absences === 'object'
+        ? data.absences
+        : {}
+  };
+}
+
 function loadState() {
   try {
     const saved = JSON.parse(
@@ -590,24 +125,34 @@ function loadState() {
     if (!saved) return blankState();
 
     return normalizeState(saved);
-
   } catch(e) {
+    console.error('Ошибка чтения локальных данных:',e);
     return blankState();
   }
 }
 
 function saveState() {
-  saveLocalState();
+  try {
+    localStorage.setItem(
+      'grafikSmenPwaData',
+      JSON.stringify(state)
+    );
 
-  $('saveStatus').textContent =
-    'Сохранено ' +
-    new Date().toLocaleTimeString('ru-RU',{
-      hour:'2-digit',
-      minute:'2-digit'
-    });
-
-  scheduleCloudSave();
+    $('saveStatus').textContent =
+      'Сохранено ' +
+      new Date().toLocaleTimeString('ru-RU',{
+        hour:'2-digit',
+        minute:'2-digit'
+      });
+  } catch(error) {
+    console.error('Ошибка сохранения:',error);
+    showToast('Не удалось сохранить данные');
+  }
 }
+
+// =====================================================
+// ДАТЫ И ГРАФИК 2/2
+// =====================================================
 
 function dateKey(y,m,d) {
   return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
@@ -1526,23 +1071,10 @@ function init() {
   renderCalendar();
   renderSelectedDay();
 
-  // Слушаем вход и выход пользователя Firebase.
-  setupCloudAuthentication();
-
-  // Настройки открываются только после проверки Firebase.
+  // Настройки теперь открываются без логина и пароля.
   document.querySelectorAll('.nav-btn').forEach(b=>{
-    b.addEventListener('click',async ()=>{
-      const page = b.dataset.page;
-
-      if (page==='settings'&&!settingsUnlocked) {
-        const allowed = await requestSettingsAccess();
-
-        if (!allowed) return;
-
-        settingsUnlocked = true;
-      }
-
-      navigate(page);
+    b.addEventListener('click',()=>{
+      navigate(b.dataset.page);
     });
   });
 
@@ -1668,29 +1200,12 @@ function init() {
   ) {
     navigator.serviceWorker
       .register('./service-worker.js')
-      .catch(()=>{});
+      .catch(error=>{
+        console.error('Service Worker registration error:',error);
+      });
   }
+
+  $('saveStatus').textContent = 'Локальное сохранение включено';
 }
 
-// Ждём Firebase перед запуском приложения.
-window.addEventListener('load', async () => {
-  try {
-    if (!window.firebaseReady) {
-      throw new Error('Firebase не подключён в index.html');
-    }
-
-    await window.firebaseReady;
-
-    if (!window.firebaseAuth || !window.firebaseDb) {
-      throw new Error(
-        'Не найдены Firebase Auth или Firestore. Проверьте index.html'
-      );
-    }
-
-    init();
-
-  } catch (error) {
-    console.error('Firebase initialization error:', error);
-    alert('Не удалось подключить Firebase. Проверьте интернет и настройки Firebase.');
-  }
-});
+window.addEventListener('load',init);
