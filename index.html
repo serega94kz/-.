@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="ru">
 <head>
@@ -8,77 +9,286 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="График смен">
   <meta name="description" content="Календарь смен кладовщиков и грузчиков, отпуска и больничные.">
+
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="styles.css">
+
   <title>График сменности</title>
 </head>
+
 <body>
   <div class="app-shell">
+
     <aside class="sidebar">
-      <div class="brand"><div class="brand-mark">ГС</div><div><strong id="brandTop">ГРАФИК</strong><span id="brandBottom">СМЕННОСТИ</span></div></div>
+      <div class="brand">
+        <div class="brand-mark">ГС</div>
+        <div>
+          <strong id="brandTop">ГРАФИК</strong>
+          <span id="brandBottom">СМЕННОСТИ</span>
+        </div>
+      </div>
+
       <nav id="navigation" class="nav-list">
         <button class="nav-btn active" data-page="calendar">▦ <span>Календарь</span></button>
         <button class="nav-btn" data-page="employees">♙ <span>Сотрудники</span></button>
         <button class="nav-btn" data-page="stats">▤ <span>Статистика</span></button>
         <button class="nav-btn" data-page="settings">⚙ <span>Настройки</span></button>
       </nav>
-      <div class="sidebar-bottom"><div class="offline-indicator"><i></i> Автономный режим</div><small>Версия iPhone · PWA</small></div>
+
+      <div class="sidebar-bottom">
+        <div class="offline-indicator"><i></i> Автономный режим</div>
+        <small>Версия iPhone · PWA</small>
+      </div>
     </aside>
+
     <main class="main-area">
+
       <header class="topbar">
-        <div><div class="eyebrow">ПЛАНИРОВАНИЕ РАБОТЫ СКЛАДА</div><h1 id="pageTitle">Календарь смен</h1></div>
-        <div class="top-actions"><button id="todayBtn" class="btn ghost">Сегодня</button><button id="themeBtn" class="icon-btn" aria-label="Сменить тему">◐</button></div>
+        <div>
+          <div class="eyebrow">ПЛАНИРОВАНИЕ РАБОТЫ СКЛАДА</div>
+          <h1 id="pageTitle">Календарь смен</h1>
+        </div>
+        <div class="top-actions">
+          <button id="todayBtn" class="btn ghost">Сегодня</button>
+          <button id="themeBtn" class="icon-btn" aria-label="Сменить тему">◐</button>
+        </div>
       </header>
+
       <section id="page-calendar" class="page active">
         <div class="calendar-toolbar card">
-          <div class="month-switch"><button id="prevMonth" class="circle-btn">‹</button><button id="monthTitle" class="month-title">Декабрь 2026</button><button id="nextMonth" class="circle-btn">›</button></div>
+          <div class="month-switch">
+            <button id="prevMonth" class="circle-btn">‹</button>
+            <button id="monthTitle" class="month-title">Декабрь 2026</button>
+            <button id="nextMonth" class="circle-btn">›</button>
+          </div>
           <button id="yearToggle" class="btn soft">Годовой календарь</button>
         </div>
+
         <div id="yearView" class="year-grid hidden"></div>
+
         <div id="monthView" class="calendar-layout">
-          <div class="card calendar-card"><div class="weekdays"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div><div id="calendarGrid" class="calendar-grid"></div><div class="legend"><span><i class="dot warehouse"></i> Кладовщики</span><span><i class="dot vacation"></i> Отпуск</span><span><i class="dot sick"></i> Больничный</span></div></div>
-          <div class="card day-panel"><div class="panel-heading"><div><div class="eyebrow">ВЫБРАННАЯ ДАТА</div><h2 id="selectedDateTitle">—</h2></div><span id="holidayBadge" class="holiday-badge hidden">Праздник</span></div><div id="holidayName" class="holiday-name"></div>
-            <div class="team-section"><div class="section-title"><span>КЛАДОВЩИКИ</span><button id="editWarehouseDay" class="text-btn">Изменить смену</button></div><div id="warehouseList" class="worker-list"></div></div>
-            <div class="team-section"><div class="section-title"><span>ГРУЗЧИКИ</span><button id="editLoaderDay" class="text-btn">Изменить смену</button></div><div id="loaderList" class="worker-list"></div></div>
-            <div class="panel-actions"><button id="absenceBtn" class="btn primary full">Отпуск / больничный</button><button id="resetDayBtn" class="btn ghost full">Сбросить день к графику 2/2</button></div>
+          <div class="card calendar-card">
+            <div class="weekdays">
+              <span>Пн</span><span>Вт</span><span>Ср</span>
+              <span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span>
+            </div>
+            <div id="calendarGrid" class="calendar-grid"></div>
+            <div class="legend">
+              <span><i class="dot warehouse"></i> Кладовщики</span>
+              <span><i class="dot vacation"></i> Отпуск</span>
+              <span><i class="dot sick"></i> Больничный</span>
+            </div>
+          </div>
+
+          <div class="card day-panel">
+            <div class="panel-heading">
+              <div>
+                <div class="eyebrow">ВЫБРАННАЯ ДАТА</div>
+                <h2 id="selectedDateTitle">—</h2>
+              </div>
+              <span id="holidayBadge" class="holiday-badge hidden">Праздник</span>
+            </div>
+
+            <div id="holidayName" class="holiday-name"></div>
+
+            <div class="team-section">
+              <div class="section-title">
+                <span>КЛАДОВЩИКИ</span>
+                <button id="editWarehouseDay" class="text-btn">Изменить смену</button>
+              </div>
+              <div id="warehouseList" class="worker-list"></div>
+            </div>
+
+            <div class="team-section">
+              <div class="section-title">
+                <span>ГРУЗЧИКИ</span>
+                <button id="editLoaderDay" class="text-btn">Изменить смену</button>
+              </div>
+              <div id="loaderList" class="worker-list"></div>
+            </div>
+
+            <div class="panel-actions">
+              <button id="absenceBtn" class="btn primary full">Отпуск / больничный</button>
+              <button id="resetDayBtn" class="btn ghost full">Сбросить день к графику 2/2</button>
+            </div>
           </div>
         </div>
       </section>
-      <section id="page-employees" class="page"><div class="section-intro"><div><div class="eyebrow">КОМАНДА</div><h2>Сотрудники</h2><p>Данные сотрудников и распределение по сменам.</p></div></div><div id="employeeGroups" class="employee-groups"></div></section>
-      <section id="page-stats" class="page"><div class="section-intro"><div><div class="eyebrow">АНАЛИТИКА</div><h2 id="statsTitle">Статистика за 2026 год</h2><p>Рабочие дни, выходные, отпуска и больничные.</p></div><div class="year-picker"><button id="statsPrev">‹</button><b id="statsYear">2026</b><button id="statsNext">›</button></div></div><div id="statsContent" class="card stats-card"></div></section>
-      <section id="page-settings" class="page"><div class="section-intro"><div><div class="eyebrow">ПАРАМЕТРЫ</div><h2>Настройки</h2><p>Внешний вид, редактирование графика и резервная копия.</p></div></div>
-        <div class="settings-grid"><div class="card settings-card"><h3>Внешний вид</h3><label class="setting-row"><span><b>Тёмная тема</b><small>Комфортный тёмный интерфейс</small></span><input type="checkbox" id="darkToggle" class="switch"></label><div class="setting-row vertical"><label for="labelTop">Верхняя надпись</label><input id="labelTop" class="field" maxlength="24"></div><div class="setting-row vertical"><label for="labelBottom">Нижняя надпись</label><input id="labelBottom" class="field" maxlength="24"></div><button id="saveLabels" class="btn primary">Сохранить надписи</button></div>
-        <div class="card settings-card"><h3>Управление графиком</h3><label class="setting-row"><span><b>Ручное редактирование</b><small>Разрешает менять состав смен на выбранную дату</small></span><input type="checkbox" id="manualToggle" class="switch"></label><div class="setting-note">Автоматический график 2/2 рассчитывается от 1 декабря 2026 года. Ручные изменения сохраняются отдельно для каждой даты.</div></div>
-        <div class="card settings-card"><h3>Данные программы</h3><p class="muted">Данные хранятся локально в браузере этого iPhone или компьютера. Интернет для повседневной работы не требуется.</p><div class="button-stack"><button id="backupExport" class="btn soft">Скачать резервную копию</button><label class="btn ghost file-label">Восстановить из копии<input type="file" id="backupImport" accept="application/json"></label><button id="csvExport" class="btn ghost">Экспортировать месяц в CSV</button><button id="clearData" class="btn danger-outline">Сбросить все данные</button></div></div>
-        <div class="card settings-card"><h3>Установка на iPhone</h3><ol class="install-steps"><li>Откройте адрес приложения в Safari.</li><li>Нажмите кнопку «Поделиться».</li><li>Выберите «На экран Домой» и подтвердите добавление.</li></ol><p class="muted">Для установки и офлайн-режима сайт должен быть размещён на HTTPS-адресе.</p></div></div>
+
+      <section id="page-employees" class="page">
+        <div class="section-intro">
+          <div>
+            <div class="eyebrow">КОМАНДА</div>
+            <h2>Сотрудники</h2>
+            <p>Данные сотрудников и распределение по сменам.</p>
+          </div>
+        </div>
+        <div id="employeeGroups" class="employee-groups"></div>
       </section>
-      <footer class="footer"><span>График сменности</span><span id="saveStatus">Изменения сохраняются автоматически</span></footer>
+
+      <section id="page-stats" class="page">
+        <div class="section-intro">
+          <div>
+            <div class="eyebrow">АНАЛИТИКА</div>
+            <h2 id="statsTitle">Статистика за 2026 год</h2>
+            <p>Рабочие дни, выходные, отпуска и больничные.</p>
+          </div>
+          <div class="year-picker">
+            <button id="statsPrev">‹</button>
+            <b id="statsYear">2026</b>
+            <button id="statsNext">›</button>
+          </div>
+        </div>
+        <div id="statsContent" class="card stats-card"></div>
+      </section>
+
+      <section id="page-settings" class="page">
+        <div class="section-intro">
+          <div>
+            <div class="eyebrow">ПАРАМЕТРЫ</div>
+            <h2>Настройки</h2>
+            <p>Внешний вид, редактирование графика и резервная копия.</p>
+          </div>
+        </div>
+
+        <div class="settings-grid">
+
+          <div class="card settings-card">
+            <h3>Внешний вид</h3>
+            <label class="setting-row">
+              <span>
+                <b>Тёмная тема</b>
+                <small>Комфортный тёмный интерфейс</small>
+              </span>
+              <input type="checkbox" id="darkToggle" class="switch">
+            </label>
+
+            <div class="setting-row vertical">
+              <label for="labelTop">Верхняя надпись</label>
+              <input id="labelTop" class="field" maxlength="24">
+            </div>
+
+            <div class="setting-row vertical">
+              <label for="labelBottom">Нижняя надпись</label>
+              <input id="labelBottom" class="field" maxlength="24">
+            </div>
+
+            <button id="saveLabels" class="btn primary">Сохранить надписи</button>
+          </div>
+
+          <div class="card settings-card">
+            <h3>Управление графиком</h3>
+            <label class="setting-row">
+              <span>
+                <b>Ручное редактирование</b>
+                <small>Разрешает менять состав смен на выбранную дату</small>
+              </span>
+              <input type="checkbox" id="manualToggle" class="switch">
+            </label>
+            <div class="setting-note">
+              Автоматический график 2/2 рассчитывается от 1 декабря 2026 года.
+              Ручные изменения сохраняются отдельно для каждой даты.
+            </div>
+          </div>
+
+          <div class="card settings-card">
+            <h3>Данные программы</h3>
+            <p class="muted">
+              Данные хранятся локально в браузере этого iPhone или компьютера.
+              Интернет для повседневной работы не требуется.
+            </p>
+
+            <div class="button-stack">
+              <button id="backupExport" class="btn soft">Скачать резервную копию</button>
+              <label class="btn ghost file-label">
+                Восстановить из копии
+                <input type="file" id="backupImport" accept="application/json">
+              </label>
+              <button id="csvExport" class="btn ghost">Экспортировать месяц в CSV</button>
+              <button id="clearData" class="btn danger-outline">Сбросить все данные</button>
+            </div>
+          </div>
+
+          <div class="card settings-card">
+            <h3>Установка на iPhone</h3>
+            <ol class="install-steps">
+              <li>Откройте адрес приложения в Safari.</li>
+              <li>Нажмите кнопку «Поделиться».</li>
+              <li>Выберите «На экран Домой» и подтвердите добавление.</li>
+            </ol>
+            <p class="muted">
+              Для установки и офлайн-режима сайт должен быть размещён на HTTPS-адресе.
+            </p>
+          </div>
+
+        </div>
+      </section>
+
+      <footer class="footer">
+        <span>График сменности</span>
+        <span id="saveStatus">Изменения сохраняются автоматически</span>
+      </footer>
+
     </main>
   </div>
-  <dialog id="editDialog" class="dialog"><form method="dialog" id="editForm"><div class="dialog-head"><div><div class="eyebrow" id="dialogEyebrow">РЕДАКТИРОВАНИЕ</div><h2 id="dialogTitle">Изменить</h2></div><button class="close-btn" value="cancel" aria-label="Закрыть">×</button></div><div id="dialogBody" class="dialog-body"></div><div class="dialog-actions"><button class="btn ghost" value="cancel">Отмена</button><button id="dialogSave" class="btn primary" value="default">Сохранить</button></div></form></dialog>
+
+  <dialog id="editDialog" class="dialog">
+    <form method="dialog" id="editForm">
+      <div class="dialog-head">
+        <div>
+          <div class="eyebrow" id="dialogEyebrow">РЕДАКТИРОВАНИЕ</div>
+          <h2 id="dialogTitle">Изменить</h2>
+        </div>
+        <button class="close-btn" value="cancel" aria-label="Закрыть">×</button>
+      </div>
+      <div id="dialogBody" class="dialog-body"></div>
+      <div class="dialog-actions">
+        <button class="btn ghost" value="cancel">Отмена</button>
+        <button id="dialogSave" class="btn primary" value="default">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+
   <div id="toast" class="toast" role="status"></div>
+
   <!-- Firebase SDK -->
-<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-auth-compat.js"></script>
 
-<!-- Инициализация Firebase -->
-<script>
-  const firebaseConfig = {
-    apiKey: "AIzaSyDKQKOyX1mq_KZnDR-yGq6tqOKi638iDmE",
-    authDomain: "grafikkladovshikov.firebaseapp.com",
-    projectId: "grafikkladovshikov",
-    storageBucket: "grafikkladovshikov.firebasestorage.app",
-    messagingSenderId: "438976810765",
-    appId: "1:438976810765:web:a2e2fba3da42859129ea44"
-  };
+  <!-- Инициализация Firebase -->
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyDKQKOyX1mq_KZnDR-yGq6tqOKi638iDmE",
+      authDomain: "grafikkladovshikov.firebaseapp.com",
+      projectId: "grafikkladovshikov",
+      storageBucket: "grafikkladovshikov.firebasestorage.app",
+      messagingSenderId: "438976810765",
+      appId: "1:438976810765:web:a2e2fba3da42859129ea44"
+    };
 
-  firebase.initializeApp(firebaseConfig);
-  window.firebaseAuth = firebase.auth();
-</script>
+    window.firebaseReady = (async () => {
+      if (!firebase.apps.length) {
+        firebase.initializeApp(firebaseConfig);
+      }
 
-<!-- Основной код приложения -->
-<script src="app.js"></script>
+      const auth = firebase.auth();
+
+      await auth.setPersistence(firebase.auth.Auth.Persistence.NONE);
+
+      window.firebaseAuth = auth;
+
+      window.firebaseLogin = (email, password) => {
+        return auth.signInWithEmailAndPassword(email, password);
+      };
+
+      return auth;
+    })();
+  </script>
+
+  <!-- Основной код приложения -->
+  <script src="app.js"></script>
+
 </body>
 </html>
