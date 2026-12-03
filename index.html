@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="График смен">
-  <meta name="description" content="Календарь смен кладовщиков и грузчиков, отпуска и больничные.">
+  <meta name="description" content="Календарь смен кладовщиков и грузчиков.">
 
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
@@ -75,11 +75,6 @@
               <span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span>
             </div>
             <div id="calendarGrid" class="calendar-grid"></div>
-            <div class="legend">
-              <span><i class="dot warehouse"></i> Кладовщики</span>
-              <span><i class="dot vacation"></i> Отпуск</span>
-              <span><i class="dot sick"></i> Больничный</span>
-            </div>
           </div>
 
           <div class="card day-panel">
@@ -96,7 +91,6 @@
             <div class="team-section">
               <div class="section-title">
                 <span>КЛАДОВЩИКИ</span>
-                <button id="editWarehouseDay" class="text-btn">Изменить смену</button>
               </div>
               <div id="warehouseList" class="worker-list"></div>
             </div>
@@ -104,14 +98,8 @@
             <div class="team-section">
               <div class="section-title">
                 <span>ГРУЗЧИКИ</span>
-                <button id="editLoaderDay" class="text-btn">Изменить смену</button>
               </div>
               <div id="loaderList" class="worker-list"></div>
-            </div>
-
-            <div class="panel-actions">
-              <button id="absenceBtn" class="btn primary full">Отпуск / больничный</button>
-              <button id="resetDayBtn" class="btn ghost full">Сбросить день к графику 2/2</button>
             </div>
           </div>
         </div>
@@ -133,7 +121,7 @@
           <div>
             <div class="eyebrow">АНАЛИТИКА</div>
             <h2 id="statsTitle">Статистика за 2026 год</h2>
-            <p>Рабочие дни, выходные, отпуска и больничные.</p>
+            <p>Рабочие дни и выходные.</p>
           </div>
           <div class="year-picker">
             <button id="statsPrev">‹</button>
@@ -149,7 +137,7 @@
           <div>
             <div class="eyebrow">ПАРАМЕТРЫ</div>
             <h2>Настройки</h2>
-            <p>Внешний вид, редактирование графика и резервная копия.</p>
+            <p>Внешний вид и резервная копия.</p>
           </div>
         </div>
 
@@ -177,23 +165,6 @@
             </div>
 
             <button id="saveLabels" class="btn primary">Сохранить надписи</button>
-          </div>
-
-          <div class="card settings-card">
-            <h3>Управление графиком</h3>
-
-            <label class="setting-row">
-              <span>
-                <b>Ручное редактирование</b>
-                <small>Разрешает менять состав смен на выбранную дату</small>
-              </span>
-              <input type="checkbox" id="manualToggle" class="switch">
-            </label>
-
-            <div class="setting-note">
-              Автоматический график 2/2 рассчитывается от 1 декабря 2026 года.
-              Ручные изменения сохраняются отдельно для каждой даты.
-            </div>
           </div>
 
           <div class="card settings-card">
@@ -251,13 +222,12 @@
           <h2 id="dialogTitle">Изменить</h2>
         </div>
 
-        <button class="close-btn" value="cancel" aria-label="Закрыть">×</button>
+        <button type="button" class="close-btn" id="dialogClose" aria-label="Закрыть">×</button>
       </div>
 
       <div id="dialogBody" class="dialog-body"></div>
 
       <div class="dialog-actions">
-        <button class="btn ghost" value="cancel">Отмена</button>
         <button id="dialogSave" class="btn primary" value="default">Сохранить</button>
       </div>
 
@@ -266,7 +236,6 @@
 
   <div id="toast" class="toast" role="status"></div>
 
-  <!-- Основное приложение -->
   <script src="app.js"></script>
 
 </body>
