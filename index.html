@@ -157,6 +157,7 @@
 
           <div class="card settings-card">
             <h3>Внешний вид</h3>
+
             <label class="setting-row">
               <span>
                 <b>Тёмная тема</b>
@@ -180,6 +181,7 @@
 
           <div class="card settings-card">
             <h3>Управление графиком</h3>
+
             <label class="setting-row">
               <span>
                 <b>Ручное редактирование</b>
@@ -187,6 +189,7 @@
               </span>
               <input type="checkbox" id="manualToggle" class="switch">
             </label>
+
             <div class="setting-note">
               Автоматический график 2/2 рассчитывается от 1 декабря 2026 года.
               Ручные изменения сохраняются отдельно для каждой даты.
@@ -195,17 +198,20 @@
 
           <div class="card settings-card">
             <h3>Данные программы</h3>
+
             <p class="muted">
-              Данные хранятся локально в браузере этого iPhone или компьютера.
-              Интернет для повседневной работы не требуется.
+              Данные хранятся локально в браузере и синхронизируются через облако
+              после подключения к Firebase.
             </p>
 
             <div class="button-stack">
               <button id="backupExport" class="btn soft">Скачать резервную копию</button>
+
               <label class="btn ghost file-label">
                 Восстановить из копии
                 <input type="file" id="backupImport" accept="application/json">
               </label>
+
               <button id="csvExport" class="btn ghost">Экспортировать месяц в CSV</button>
               <button id="clearData" class="btn danger-outline">Сбросить все данные</button>
             </div>
@@ -213,11 +219,13 @@
 
           <div class="card settings-card">
             <h3>Установка на iPhone</h3>
+
             <ol class="install-steps">
               <li>Откройте адрес приложения в Safari.</li>
               <li>Нажмите кнопку «Поделиться».</li>
               <li>Выберите «На экран Домой» и подтвердите добавление.</li>
             </ol>
+
             <p class="muted">
               Для установки и офлайн-режима сайт должен быть размещён на HTTPS-адресе.
             </p>
@@ -236,29 +244,40 @@
 
   <dialog id="editDialog" class="dialog">
     <form method="dialog" id="editForm">
+
       <div class="dialog-head">
         <div>
           <div class="eyebrow" id="dialogEyebrow">РЕДАКТИРОВАНИЕ</div>
           <h2 id="dialogTitle">Изменить</h2>
         </div>
+
         <button class="close-btn" value="cancel" aria-label="Закрыть">×</button>
       </div>
+
       <div id="dialogBody" class="dialog-body"></div>
+
       <div class="dialog-actions">
         <button class="btn ghost" value="cancel">Отмена</button>
         <button id="dialogSave" class="btn primary" value="default">Сохранить</button>
       </div>
+
     </form>
   </dialog>
 
   <div id="toast" class="toast" role="status"></div>
 
-  <!-- Firebase SDK -->
+  <!-- ================================== -->
+  <!-- FIREBASE SDK                       -->
+  <!-- ================================== -->
+
   <script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore-compat.js"></script>
-  
-  <!-- Инициализация Firebase -->
+
+  <!-- ================================== -->
+  <!-- FIREBASE INITIALIZATION            -->
+  <!-- ================================== -->
+
   <script>
     const firebaseConfig = {
       apiKey: "AIzaSyDKQKOyX1mq_KZnDR-yGq6tqOKi638iDmE",
@@ -270,26 +289,55 @@
     };
 
     window.firebaseReady = (async () => {
+
+      // Проверяем загрузку Firebase SDK
+      if (typeof firebase === "undefined") {
+        throw new Error("Firebase SDK не загружен");
+      }
+
+      // Инициализация приложения
       if (!firebase.apps.length) {
         firebase.initializeApp(firebaseConfig);
       }
 
+      // Подключение авторизации
       const auth = firebase.auth();
-	  window.firebaseAuth = auth;
 
-      await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+      window.firebaseAuth = auth;
+
+      // Сохраняем авторизацию между запусками
+      await auth.setPersistence(
+        firebase.auth.Auth.Persistence.LOCAL
+      );
+
+      // Подключение Firestore
+      if (typeof firebase.firestore !== "function") {
+        throw new Error("Firebase Firestore SDK не загружен");
+      }
 
       window.firebaseDb = firebase.firestore();
 
+      // Функция входа
       window.firebaseLogin = (email, password) => {
         return auth.signInWithEmailAndPassword(email, password);
       };
 
+      console.log("Firebase успешно инициализирован");
+      console.log("Firebase Auth:", !!window.firebaseAuth);
+      console.log("Firebase Firestore:", !!window.firebaseDb);
+
       return auth;
-    })();
+
+    })().catch(error => {
+      console.error("Ошибка инициализации Firebase:", error);
+      throw error;
+    });
   </script>
 
-  <!-- Основной код приложения -->
+  <!-- ================================== -->
+  <!-- MAIN APPLICATION                   -->
+  <!-- ================================== -->
+
   <script src="app.js"></script>
 
 </body>
