@@ -69,29 +69,15 @@ let yearMode = false;
 let dialogAction = null;
 
 // =====================================================
-// ЗАЩИТА НАСТРОЕК ПАРОЛЕМ
+// ЗАЩИТА НАСТРОЕК ЧЕРЕЗ FIREBASE AUTHENTICATION
 // =====================================================
 
-const SETTINGS_HASH_KEY = 'grafikSettingsPasswordHash';
-const SETTINGS_SALT_KEY = 'grafikSettingsPasswordSalt';
-
 let settingsUnlocked = false;
-let settingsFirstSetup = false;
 let settingsLockResolver = null;
-
-async function passwordHash(password, salt) {
-  const data = new TextEncoder().encode(salt + password);
-  const hash = await crypto.subtle.digest('SHA-256', data);
-
-  return Array.from(new Uint8Array(hash))
-    .map(b => b.toString(16).padStart(2, '0'))
-    .join('');
-}
 
 function requestSettingsAccess() {
   return new Promise(resolve => {
     settingsLockResolver = resolve;
-    settingsFirstSetup = !localStorage.getItem(SETTINGS_HASH_KEY);
 
     let dialog = $('settingsPasswordDialog');
 
@@ -111,20 +97,19 @@ function requestSettingsAccess() {
 
       dialog.innerHTML = `
         <form id="settingsPasswordForm">
-          <h2 id="settingsPasswordTitle"
-              style="margin:0 0 12px">
-            Защита настроек
+          <h2 style="margin:0 0 12px">
+            Вход в настройки
           </h2>
 
-          <p id="settingsPasswordDescription">
-            Введите пароль для доступа.
+          <p>
+            Введите данные пользователя Firebase.
           </p>
 
           <input
-            id="settingsPasswordInput"
-            type="password"
-            autocomplete="current-password"
-            placeholder="Пароль"
+            id="settingsEmailInput"
+            type="email"
+            autocomplete="username"
+            placeholder="Электронная почта"
             required
             style="
               box-sizing:border-box;
@@ -136,12 +121,12 @@ function requestSettingsAccess() {
           >
 
           <input
-            id="settingsPasswordConfirm"
+            id="settingsPasswordInput"
             type="password"
-            autocomplete="new-password"
-            placeholder="Повторите пароль"
+            autocomplete="current-password"
+            placeholder="Пароль"
+            required
             style="
-              display:none;
               box-sizing:border-box;
               width:100%;
               padding:13px;
@@ -170,9 +155,10 @@ function requestSettingsAccess() {
 
             <button
               type="submit"
+              id="settingsPasswordSubmit"
               style="flex:1;padding:12px"
             >
-              Продолжить
+              Войти
             </button>
           </div>
         </form>
@@ -182,9 +168,9 @@ function requestSettingsAccess() {
 
       dialog.addEventListener('close', () => {
         if (settingsLockResolver) {
-          const resolveResult = settingsLockResolver;
+          const resolver = settingsLockResolver;
           settingsLockResolver = null;
-          resolveResult(false);
+          resolver(false);
         }
       });
 
@@ -195,96 +181,63 @@ function requestSettingsAccess() {
       $('settingsPasswordForm').addEventListener('submit', async e => {
         e.preventDefault();
 
-        const input = $('settingsPasswordInput');
-        const confirm = $('settingsPasswordConfirm');
+        const email = $('settingsEmailInput').value.trim();
+        const password = $('settingsPasswordInput').value;
         const error = $('settingsPasswordError');
-        const submit = dialog.querySelector('[type="submit"]');
-
-        const password = input.value;
+        const submit = $('settingsPasswordSubmit');
 
         error.textContent = '';
         submit.disabled = true;
+        submit.textContent = 'Проверка...';
 
         try {
-          if (!window.crypto?.subtle) {
-            error.textContent = 'Защищённое соединение недоступно';
-            return;
+          if (!window.firebaseReady || !window.firebaseLogin) {
+            throw new Error('Firebase не подключён');
           }
 
-          if (settingsFirstSetup) {
-            if (password.length < 4) {
-              error.textContent = 'Минимум 4 символа';
-              return;
-            }
+          await window.firebaseReady;
+          await window.firebaseLogin(email, password);
 
-            if (password !== confirm.value) {
-              error.textContent = 'Пароли не совпадают';
-              return;
-            }
-
-            const salt = Array.from(
-              crypto.getRandomValues(new Uint8Array(16))
-            )
-              .map(b => b.toString(16).padStart(2, '0'))
-              .join('');
-
-            const hash = await passwordHash(password, salt);
-
-            localStorage.setItem(SETTINGS_SALT_KEY, salt);
-            localStorage.setItem(SETTINGS_HASH_KEY, hash);
-
-          } else {
-            const salt = localStorage.getItem(SETTINGS_SALT_KEY);
-            const savedHash = localStorage.getItem(SETTINGS_HASH_KEY);
-
-            if (
-              !salt ||
-              !savedHash ||
-              await passwordHash(password, salt) !== savedHash
-            ) {
-              error.textContent = 'Неверный пароль';
-              input.value = '';
-              input.focus();
-              return;
-            }
-          }
-
-          const resolveResult = settingsLockResolver;
+          const resolver = settingsLockResolver;
           settingsLockResolver = null;
 
-          if (resolveResult) {
-            resolveResult(true);
-          }
+          if (resolver) resolver(true);
 
+          $('settingsPasswordInput').value = '';
           dialog.close();
 
         } catch (err) {
-          error.textContent = 'Ошибка проверки пароля';
+          console.error('Firebase login error:', err);
+
+          const code = err.code || '';
+
+          if (
+            code === 'auth/invalid-credential' ||
+            code === 'auth/wrong-password' ||
+            code === 'auth/user-not-found'
+          ) {
+            error.textContent = 'Неверная почта или пароль';
+          } else if (code === 'auth/too-many-requests') {
+            error.textContent = 'Слишком много попыток. Попробуйте позже';
+          } else if (code === 'auth/network-request-failed') {
+            error.textContent = 'Нет подключения к интернету';
+          } else {
+            error.textContent = 'Ошибка входа. Проверьте Firebase';
+          }
+
         } finally {
           submit.disabled = false;
+          submit.textContent = 'Войти';
         }
       });
     }
 
-    $('settingsPasswordTitle').textContent =
-      settingsFirstSetup
-        ? 'Создание пароля'
-        : 'Защита настроек';
-
-    $('settingsPasswordDescription').textContent =
-      settingsFirstSetup
-        ? 'Придумайте пароль для защиты настроек.'
-        : 'Введите пароль для доступа к настройкам.';
-
-    $('settingsPasswordConfirm').style.display =
-      settingsFirstSetup ? 'block' : 'none';
-
+    $('settingsEmailInput').value = '';
     $('settingsPasswordInput').value = '';
-    $('settingsPasswordConfirm').value = '';
     $('settingsPasswordError').textContent = '';
 
     dialog.showModal();
-    $('settingsPasswordInput').focus();
+    $('settingsEmailInput').focus();
   });
 }
 
@@ -1263,7 +1216,7 @@ function init() {
   renderCalendar();
   renderSelectedDay();
 
-  // Настройки открываются только после проверки пароля.
+  // Настройки открываются только после проверки Firebase.
   document.querySelectorAll('.nav-btn').forEach(b=>{
     b.addEventListener('click',async ()=>{
       const page = b.dataset.page;
@@ -1303,7 +1256,7 @@ function init() {
     renderSelectedDay();
   });
 
-  // Верхняя кнопка темы работает без пароля.
+  // Верхняя кнопка темы работает без входа.
   $('themeBtn').addEventListener('click',()=>{
     state.dark = !state.dark;
     saveState();
@@ -1407,4 +1360,18 @@ function init() {
   }
 }
 
-init();
+// Ждём загрузки Firebase перед запуском приложения.
+window.addEventListener('load', async () => {
+  try {
+    if (!window.firebaseReady) {
+      throw new Error('Firebase не подключён в index.html');
+    }
+
+    await window.firebaseReady;
+    init();
+
+  } catch (error) {
+    console.error('Firebase initialization error:', error);
+    alert('Не удалось подключить Firebase. Проверьте интернет и настройки Firebase.');
+  }
+});
