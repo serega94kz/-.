@@ -1,7 +1,7 @@
 
 // Offline-first service worker
 // Увеличиваем версию при каждом обновлении приложения.
-const CACHE_VERSION = 'grafik-smen-pwa-v3';
+const CACHE_VERSION = 'grafik-smen-pwa-v4';
 
 const APP_SHELL = [
   './',
