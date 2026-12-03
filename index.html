@@ -275,6 +275,7 @@
       }
 
       const auth = firebase.auth();
+	  window.firebaseAuth = auth;
 
       await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
 
