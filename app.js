@@ -682,63 +682,75 @@ function renderStats() {
   $('statsYear').textContent = statsYear;
   $('statsTitle').textContent = `Статистика за ${statsYear} год`;
 
-  const people = [...WAREHOUSE,...LOADERS];
+  const groups = [
+    {name:'Сергей', type:'warehouse'},
+    {name:'Жанат', type:'warehouse'},
+    {name:'Басужан', type:'warehouse'},
+    {name:'Грузчики — 1 смена', type:'loaders', members:SERGEY_LOADERS},
+    {name:'Грузчики — 2 смена', type:'loaders', members:ZHANAT_LOADERS}
+  ];
 
-  const rows = people.map(id=>{
-    let work = 0, vac = 0, sick = 0;
+  const header = `
+    <tr>
+      <th>Сотрудник</th>
+      ${MONTHS.map(month=>`<th>${month.slice(0,3)}</th>`).join('')}
+    </tr>
+  `;
+
+  const rows = groups.map(group=>{
+    const monthly = [];
 
     for (let m=0;m<12;m++) {
-      const n = new Date(statsYear,m+1,0).getDate();
+      const days = new Date(statsYear,m+1,0).getDate();
+      let work = 0;
 
-      for (let d=1;d<=n;d++) {
+      for (let d=1;d<=days;d++) {
         const date = new Date(statsYear,m,d);
-        const key = dateKey(statsYear,m,d);
-        const absence = state.absences[`${key}|${id}`];
 
-        if (absence===VACATION) vac++;
-        else if (absence===SICK) sick++;
-        else if (
-          WAREHOUSE.includes(id)
-            ? actualWorkers(date).includes(id)
-            : actualLoaders(date).includes(id)
-        ) {
-          work++;
+        if (group.type==='warehouse') {
+          if (actualWorkers(date).includes(group.name)) {
+            work++;
+          }
+        } else {
+          if (group.members.some(id=>actualLoaders(date).includes(id))) {
+            work++;
+          }
         }
       }
+
+      const off = days-work;
+
+      monthly.push(`
+        <td class="stat-month">
+          <span class="stat-work">${work}</span>
+          <span class="stat-separator">/</span>
+          <span class="stat-off">${off}</span>
+        </td>
+      `);
     }
-
-    const total =
-      new Date(statsYear,11,31)-new Date(statsYear,0,1);
-
-    const days = Math.round(total/86400000)+1;
 
     return `
       <tr>
-        <td>
-          <b>${escapeHtml(shortName(id))}</b>
-          <small>${escapeHtml(state.profiles[id]?.position||'')}</small>
+        <td class="stat-person">
+          <b>${escapeHtml(group.name)}</b>
         </td>
-        <td class="stat-work">${work}</td>
-        <td>${Math.max(0,days-work-vac-sick)}</td>
-        <td class="stat-vac">${vac}</td>
-        <td class="stat-sick">${sick}</td>
+        ${monthly.join('')}
       </tr>
     `;
   }).join('');
 
   $('statsContent').innerHTML = `
-    <table class="stats-table">
-      <thead>
-        <tr>
-          <th>Сотрудник</th>
-          <th>Работа</th>
-          <th>Выходные</th>
-          <th>Отпуск</th>
-          <th>Больничный</th>
-        </tr>
-      </thead>
-      <tbody>${rows}</tbody>
-    </table>
+    <div class="stats-legend">
+      <span><b class="stat-work">Рабочие</b></span>
+      <span><b class="stat-off">Выходные</b></span>
+    </div>
+
+    <div class="stats-table-wrap">
+      <table class="stats-table">
+        <thead>${header}</thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
   `;
 }
 // =====================================================
