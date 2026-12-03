@@ -1,4 +1,3 @@
-
 'use strict';
 
 const $ = id => document.getElementById(id);
@@ -311,7 +310,6 @@ function applyTheme() {
   $('brandBottom').textContent = state.mainLabelBottom;
   $('labelTop').value = state.mainLabelTop;
   $('labelBottom').value = state.mainLabelBottom;
-  $('manualToggle').checked = !!state.manualEditing;
 }
 
 function showToast(message) {
@@ -327,7 +325,6 @@ function showToast(message) {
     2200
   );
 }
-
 // =====================================================
 // КАЛЕНДАРЬ
 // =====================================================
@@ -438,20 +435,6 @@ function renderSelectedDay() {
 
   $('loaderList').innerHTML =
     LOADERS.map(id=>workerRow(id,date,loaders.includes(id))).join('');
-
-  document.querySelectorAll('[data-absence-worker]')
-    .forEach(el=>el.addEventListener('click',()=>{
-      openAbsenceDialog(el.dataset.absenceWorker);
-    }));
-
-  $('editWarehouseDay').disabled = !state.manualEditing;
-  $('editLoaderDay').disabled = !state.manualEditing;
-
-  $('editWarehouseDay').style.opacity =
-    state.manualEditing?'1':'.45';
-
-  $('editLoaderDay').style.opacity =
-    state.manualEditing?'1':'.45';
 }
 
 function workerRow(id,date,working) {
@@ -471,10 +454,6 @@ function workerRow(id,date,working) {
         <small>${escapeHtml(profile.position||'')}</small>
       </div>
       <span class="status ${type}">${status}</span>
-      <button class="text-btn"
-              data-absence-worker="${escapeHtml(id)}">
-        Отметить
-      </button>
     </div>
   `;
 }
@@ -618,11 +597,10 @@ function openDialog(title,body,saveText,handler,eyebrow='РЕДАКТИРОВА�
   $('dialogSave').textContent = saveText;
 
   dialogAction = handler;
+  if (!$('editDialog').open) $('editDialog').showModal();
 }
 
 $('editForm').addEventListener('submit',e=>{
-  if (e.submitter?.value==='cancel') return;
-
   e.preventDefault();
 
   if (dialogAction) {
@@ -696,212 +674,6 @@ function openEmployeeDialog(id) {
 // ОТПУСК И БОЛЬНИЧНЫЙ
 // =====================================================
 
-function openAbsenceDialog(preselected='') {
-  const date = dateKey(viewYear,viewMonth,selectedDay);
-
-  const opts = ALL.map(id=>`
-    <option value="${id}" ${id===preselected?'selected':''}>
-      ${escapeHtml(shortName(id))} — ${escapeHtml(state.profiles[id]?.position||'')}
-    </option>
-  `).join('');
-
-  openDialog(
-    'Отпуск или больничный',
-    `
-      <label class="form-label">
-        Сотрудник
-        <select id="absenceEmployee" class="field">
-          ${opts}
-        </select>
-      </label>
-
-      <div class="date-pair">
-        <label class="form-label">
-          С даты
-          <input id="absenceStart"
-                 type="date"
-                 class="field"
-                 value="${date}">
-        </label>
-
-        <label class="form-label">
-          По дату
-          <input id="absenceEnd"
-                 type="date"
-                 class="field"
-                 value="${date}">
-        </label>
-      </div>
-
-      <div class="setting-note">
-        Период включительный: первая и последняя даты тоже отмечаются.
-      </div>
-
-      <button type="button"
-              id="removeAbsence"
-              class="btn danger-outline">
-        Снять отметку за выбранную дату
-      </button>
-    `,
-    'Применить',
-    ()=>{
-      const id = $('absenceEmployee').value;
-      const start = $('absenceStart').value;
-      const end = $('absenceEnd').value;
-
-      if (!start||!end||start>end) {
-        showToast('Проверьте даты периода');
-        return false;
-      }
-
-      const status =
-        document.querySelector('input[name="absenceType"]:checked')?.value
-        || VACATION;
-
-      let d = new Date(`${start}T12:00:00`);
-      const last = new Date(`${end}T12:00:00`);
-      let guard = 0;
-
-      while (d<=last&&guard++<400) {
-        const key = dateKey(
-          d.getFullYear(),
-          d.getMonth(),
-          d.getDate()
-        );
-
-        state.absences[`${key}|${id}`] = status;
-        d.setDate(d.getDate()+1);
-      }
-
-      saveState();
-      renderCalendar();
-      renderSelectedDay();
-
-      showToast(
-        status===VACATION
-          ? 'Отпуск отмечен'
-          : 'Больничный отмечен'
-      );
-    },
-    'УПРАВЛЕНИЕ ОТСУТСТВИЕМ'
-  );
-
-  $('dialogBody').insertAdjacentHTML(
-    'beforeend',
-    `
-      <div class="check-list">
-        <label class="check-item">
-          <input type="radio"
-                 name="absenceType"
-                 value="vacation"
-                 checked>
-          Отпуск
-        </label>
-
-        <label class="check-item">
-          <input type="radio"
-                 name="absenceType"
-                 value="sick">
-          Больничный
-        </label>
-      </div>
-    `
-  );
-
-  $('removeAbsence').addEventListener('click',()=>{
-    const id = $('absenceEmployee').value;
-
-    delete state.absences[`${date}|${id}`];
-
-    saveState();
-    $('editDialog').close();
-
-    renderCalendar();
-    renderSelectedDay();
-
-    showToast('Отметка за выбранную дату снята');
-  });
-}
-
-// =====================================================
-// РЕДАКТИРОВАНИЕ СОСТАВА СМЕН
-// =====================================================
-
-function openShiftDialog(type) {
-  if (!state.manualEditing) {
-    showToast('Сначала включите ручное редактирование в настройках');
-    return;
-  }
-
-  const date = new Date(viewYear,viewMonth,selectedDay);
-  const key = dateKey(viewYear,viewMonth,selectedDay);
-
-  const isWh = type==='warehouse';
-  const ids = isWh?WAREHOUSE:LOADERS;
-
-  const current = isWh
-    ? (state.overrides[key]??defaultWorkers(date))
-    : (state.loaderOverrides[key]??scheduledLoaders(date));
-
-  const body = `
-    <div class="setting-note">
-      Изменение применяется только к ${date.toLocaleDateString('ru-RU')}.
-    </div>
-
-    <div class="check-list">
-      ${ids.map(id=>`
-        <label class="check-item">
-          <input type="checkbox"
-                 name="shiftMember"
-                 value="${id}"
-                 ${current.includes(id)?'checked':''}>
-          ${escapeHtml(shortName(id))}
-        </label>
-      `).join('')}
-    </div>
-  `;
-
-  openDialog(
-    isWh
-      ? 'Состав смены кладовщиков'
-      : 'Состав смены грузчиков',
-    body,
-    'Сохранить',
-    ()=>{
-      const selected = [
-        ...document.querySelectorAll('input[name="shiftMember"]:checked')
-      ].map(x=>x.value);
-
-      if (isWh) state.overrides[key] = selected;
-      else state.loaderOverrides[key] = selected;
-
-      saveState();
-      renderCalendar();
-      renderSelectedDay();
-
-      showToast('Состав смены обновлён');
-    },
-    'РУЧНОЕ РЕДАКТИРОВАНИЕ'
-  );
-}
-
-function resetDay() {
-  const key = dateKey(viewYear,viewMonth,selectedDay);
-
-  delete state.overrides[key];
-  delete state.loaderOverrides[key];
-
-  ALL.forEach(id=>{
-    delete state.absences[`${key}|${id}`];
-  });
-
-  saveState();
-  renderCalendar();
-  renderSelectedDay();
-
-  showToast('День возвращён к графику 2/2');
-}
-
 // =====================================================
 // СТАТИСТИКА
 // =====================================================
@@ -927,8 +699,8 @@ function renderStats() {
         else if (absence===SICK) sick++;
         else if (
           WAREHOUSE.includes(id)
-            ? defaultWorkers(date).includes(id)
-            : scheduledLoaders(date).includes(id)
+            ? actualWorkers(date).includes(id)
+            : actualLoaders(date).includes(id)
         ) {
           work++;
         }
@@ -969,7 +741,6 @@ function renderStats() {
     </table>
   `;
 }
-
 // =====================================================
 // ЭКСПОРТ И РЕЗЕРВНОЕ КОПИРОВАНИЕ
 // =====================================================
@@ -1068,10 +839,16 @@ function restoreBackup(file) {
 
 function init() {
   applyTheme();
+
   renderCalendar();
   renderSelectedDay();
 
-  // Настройки теперь открываются без логина и пароля.
+  $('dialogClose').addEventListener('click',()=>{
+    $('editDialog').close();
+    dialogAction = null;
+  });
+
+  // Настройки открываются без логина и пароля.
   document.querySelectorAll('.nav-btn').forEach(b=>{
     b.addEventListener('click',()=>{
       navigate(b.dataset.page);
@@ -1107,20 +884,6 @@ function init() {
     applyTheme();
   });
 
-  $('absenceBtn').addEventListener('click',()=>{
-    openAbsenceDialog();
-  });
-
-  $('editWarehouseDay').addEventListener('click',()=>{
-    openShiftDialog('warehouse');
-  });
-
-  $('editLoaderDay').addEventListener('click',()=>{
-    openShiftDialog('loaders');
-  });
-
-  $('resetDayBtn').addEventListener('click',resetDay);
-
   $('statsPrev').addEventListener('click',()=>{
     statsYear--;
     renderStats();
@@ -1135,19 +898,6 @@ function init() {
     state.dark = e.target.checked;
     saveState();
     applyTheme();
-  });
-
-  $('manualToggle').addEventListener('change',e=>{
-    state.manualEditing = e.target.checked;
-
-    saveState();
-    renderSelectedDay();
-
-    showToast(
-      state.manualEditing
-        ? 'Ручное редактирование включено'
-        : 'Ручное редактирование выключено'
-    );
   });
 
   $('saveLabels').addEventListener('click',()=>{
